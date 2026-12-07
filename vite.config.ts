@@ -11,7 +11,7 @@ export default defineConfig({
       include: ["src/index.ts", "src/components/**/*.vue"],
       exclude: ["src/main.ts", "src/App.vue", "src/components/HelloWorld.vue"],
       insertTypesEntry: true,
-      rollupTypes: false,
+      processor: "vue",
     }),
   ],
   build: {
