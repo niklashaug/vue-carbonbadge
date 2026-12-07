@@ -11,14 +11,17 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      NPM_CONFIG_REGISTRY: https://registry.npmjs.org
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
         with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-          cache: npm
+          persist-credentials: false
+
+      - uses: jdx/mise-action@v5.5.0
+        with:
+          version: '2026.12.4'
+          cache: false
 
       - run: npm ci
 

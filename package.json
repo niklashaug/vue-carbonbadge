@@ -31,11 +31,25 @@
   ],
   "sideEffects": false,
   "type": "module",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.14.0"
+    },
+    "packageManager": {
+      "name": "npm",
+      "version": "11.21.3"
+    }
+  },
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc && vite build",
     "preview": "vite preview",
     "prepublishOnly": "npm run build"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true,
+    "fsevents": false
   },
   "dependencies": {
     "website-carbon-badges": "^1.1.3"
@@ -54,8 +68,5 @@
     "vite-plugin-dts": "^4.4.0",
     "vue": "^3.5.30",
     "vue-tsc": "^2.2.0"
-  },
-  "volta": {
-    "node": "24.14.0"
   }
 }
