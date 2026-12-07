@@ -4,7 +4,8 @@ on:
   release:
     types: [published]
 
-permissions: {}
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -13,8 +14,6 @@ defaults:
 jobs:
   build:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
@@ -24,28 +23,23 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify the release commit is on main
-        run: git merge-base --is-ancestor HEAD origin/main
+      - run: git merge-base --is-ancestor HEAD origin/main
 
       - uses: jdx/mise-action@v5.5.0
         with:
           version: '2026.12.4'
           cache: false
 
-      - run: npm ci
-      - run: npm test
-
-      - name: Pack the tested build
+      - name: Test and pack the release
         run: |
-          package_dir="$RUNNER_TEMP/npm-release"
-          mkdir -p "$package_dir"
-          npm pack --ignore-scripts --pack-destination "$package_dir"
-          mv "$package_dir"/vue-carbonbadge-*.tgz "$package_dir/package.tgz"
+          npm ci
+          npm test
+          npm pack --ignore-scripts
 
       - uses: actions/upload-artifact@v7.0.2
         id: upload
         with:
-          path: ${{ runner.temp }}/npm-release/package.tgz
+          path: vue-carbonbadge-*.tgz
           archive: false
           if-no-files-found: error
 
@@ -76,29 +70,21 @@ jobs:
         with:
           artifact-ids: ${{ needs.build.outputs.artifact-id }}
           path: ${{ runner.temp }}/npm-release
-          digest-mismatch: error
 
       - name: Verify and stage the package
         env:
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
           RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
         run: |
-          tarball="$RUNNER_TEMP/npm-release/package.tgz"
-          dist_tag=$(tar -xOzf "$tarball" package/package.json | node --input-type=module -e '
-            import { readFileSync } from "node:fs";
-
-            const { name, version } = JSON.parse(readFileSync(0, "utf8"));
-            if (name !== "vue-carbonbadge" || typeof version !== "string" ||
-                process.env.RELEASE_TAG !== `v${version}`) {
-              throw new Error("The npm package name or version does not match the GitHub release.");
-            }
-
-            const prerelease = version.split("+", 1)[0].includes("-");
-            if (String(prerelease) !== process.env.RELEASE_PRERELEASE) {
-              throw new Error("The package version and GitHub prerelease flag disagree.");
-            }
-
-            console.log(prerelease ? "next" : "latest");
+          tarball="$RUNNER_TEMP/npm-release/vue-carbonbadge-${GITHUB_REF_NAME#v}.tgz"
+          dist_tag=$(tar -xOzf "$tarball" package/package.json | jq -er \
+            --arg tag "$GITHUB_REF_NAME" --argjson prerelease "$RELEASE_PRERELEASE" '
+              if .name != "vue-carbonbadge" or "v\(.version)" != $tag then
+                error("Package name or version does not match the GitHub release")
+              elif (.version | split("+")[0] | contains("-")) != $prerelease then
+                error("Package version and GitHub prerelease flag disagree")
+              elif $prerelease then "next"
+              else "latest"
+              end
           ')
           npm stage publish "$tarball" --tag "$dist_tag" --ignore-scripts
           printf 'Package SHA-256 `%s`\n' "$(sha256sum "$tarball" | cut -d ' ' -f1)" >> "$GITHUB_STEP_SUMMARY"
