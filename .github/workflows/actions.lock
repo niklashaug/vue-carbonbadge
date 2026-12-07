@@ -6,6 +6,9 @@ workflows:
     '.github/workflows/publish.yml':
         - 'actions/checkout@v7.0.1'
         - 'jdx/mise-action@v5.5.0'
+    '.github/workflows/test.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'jdx/mise-action@v5.5.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
