@@ -16,7 +16,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: jdx/mise-action@v5.5.0
+      - uses: jdx/mise-action@v5.6.2
         with:
           version: '2026.12.4'
           cache: false
